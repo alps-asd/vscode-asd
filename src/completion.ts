@@ -110,8 +110,9 @@ function completeXml(document: TextDocument, text: string, profile: Profile, off
     if (value) {
         const typed = value[2] ?? value[3];
         // Replace the whole value, also the part after the cursor
-        const rest = (value[2] !== undefined ? /^[^"<>\r\n]*(?=")/ : /^[^'<>\r\n]*(?=')/).exec(text.slice(offset));
-        const end = offset + (rest?.[0].length ?? 0);
+        const rest = (value[2] !== undefined ? /^[^"<\r\n]*(?=")/ : /^[^'<\r\n]*(?=')/).exec(text.slice(offset))?.[0] ?? '';
+        // After a "=" the quote opens the next attribute: this value is not closed yet
+        const end = /=\s*$/.test(rest) ? offset : offset + rest.length;
         return valuesOf(name, value[1], profile).map(({ value: label, kind, detail }) =>
             item(document, offset - typed.length, end, label, escapeXml(label), kind, { detail, filterText: escapeXml(label) }));
     }

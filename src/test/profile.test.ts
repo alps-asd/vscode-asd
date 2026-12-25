@@ -200,6 +200,9 @@ describe('completion of existing text', () => {
     it('replaces the whole XML value', () => {
         const doc = (href: string) => `<alps><descriptor id="Home"/><descriptor href="${href}"/></alps>`;
         assert.strictEqual(completeAt(doc('#|Old'), 'xml').choose('#Home'), doc('#Home'));
+        assert.strictEqual(completeAt(doc('#Ho|me>there'), 'xml').choose('#Home'), doc('#Home'));
+        assert.strictEqual(completeAt('<alps><descriptor id="Home"/><descriptor href="#Ho| rt="#x"/></alps>', 'xml').choose('#Home'),
+            '<alps><descriptor id="Home"/><descriptor href="#Home rt="#x"/></alps>');
         assert.strictEqual(completeAt(`<alps><descriptor id="Home"/><descriptor href='#|Old' rt="#x"/></alps>`, 'xml').choose('#Home'),
             `<alps><descriptor id="Home"/><descriptor href='#Home' rt="#x"/></alps>`);
         assert.strictEqual(completeAt('<alps><descriptor id="a&amp;b"/><descriptor href="|"/></alps>', 'xml').choose('#a&b'),
