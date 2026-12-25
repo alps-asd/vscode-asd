@@ -38,22 +38,43 @@ export class Preview {
                 enableScripts: true,
                 enableFindWidget: true,
                 retainContextWhenHidden: true,
-                localResourceRoots: [vscode.Uri.file(this.directory)]
+                localResourceRoots: []
             }
         );
+        const isProfile = (other: vscode.Uri) => other.toString() === uri.toString();
+        // The name is compared, not used as the pattern: it may contain glob characters
         const watcher = vscode.workspace.createFileSystemWatcher(
-            new vscode.RelativePattern(vscode.Uri.file(this.directory), path.basename(uri.fsPath))
+            new vscode.RelativePattern(vscode.Uri.file(this.directory), '*')
         );
-        const reload = () => this.reload();
-        watcher.onDidChange(reload);
-        watcher.onDidCreate(reload);
+        const onDisk = (changed: vscode.Uri) => {
+            // An open document reports the change itself, once it has read the file
+            if (isProfile(changed) && !vscode.workspace.textDocuments.some(document => isProfile(document.uri))) {
+                this.update(vscode.workspace.openTextDocument(uri));
+            }
+        };
+        const subscriptions = [
+            watcher,
+            watcher.onDidChange(onDisk),
+            watcher.onDidCreate(onDisk),
+            vscode.workspace.onDidSaveTextDocument(document => {
+                if (isProfile(document.uri)) {
+                    this.update(document);
+                }
+            }),
+            vscode.workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
+                // Changed, yet not dirty: read again from disk
+                if (isProfile(document.uri) && !document.isDirty && contentChanges.length > 0) {
+                    this.update(document);
+                }
+            })
+        ];
         this.panel.webview.onDidReceiveMessage((message: RevealMessage) => {
             if (message.type === 'reveal') {
                 this.reveal(message.id).then(undefined, error => vscode.window.showErrorMessage(`ALPS: ${messageOf(error)}`));
             }
         });
         this.panel.onDidDispose(() => {
-            watcher.dispose();
+            subscriptions.forEach(subscription => subscription.dispose());
             this.latest = -1;
             Preview.open.delete(uri.toString());
         });
@@ -77,10 +98,9 @@ export class Preview {
         });
     }
 
-    private async reload(): Promise<void> {
+    private async update(document: vscode.TextDocument | Thenable<vscode.TextDocument>): Promise<void> {
         try {
-            const bytes = await vscode.workspace.fs.readFile(this.uri);
-            await this.render(Buffer.from(bytes).toString('utf8'));
+            await this.render((await document).getText());
         } catch (error) {
             // Often a half-finished edit: keep the last diagram, the editor marks the mistake
             vscode.window.setStatusBarMessage(`$(warning) ALPS preview not updated: ${messageOf(error)}`, 5000);
@@ -89,31 +109,41 @@ export class Preview {
 
     private async render(content: string): Promise<void> {
         const turn = ++this.latest;
-        const html = await generateHtml(content, this.directory);
+        let html: string;
+        try {
+            html = await generateHtml(content, this.directory);
+        } catch (error) {
+            if (turn !== this.latest) {
+                return;
+            }
+            if (this.panel.webview.html) {
+                throw error;
+            }
+            // Nothing drawn yet: say why, and wait for the next save
+            const reason = messageOf(error).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+            html = `<html><head></head><body><h3>The diagram could not be drawn</h3><pre>${reason}</pre></body></html>`;
+        }
         // A newer render has started, or the panel was closed
         if (turn === this.latest) {
             this.panel.webview.html = this.adapt(html);
         }
     }
 
-    /** Lets the page load its libraries from CDNs and files next to the profile. */
+    /** Lets the page load its libraries from CDNs, but no local files: it refers to none. */
     private adapt(html: string): string {
-        const { webview } = this.panel;
-        const source = webview.cspSource;
         const csp = [
             `default-src 'none'`,
-            `img-src ${source} https: data: blob:`,
-            `script-src ${source} https: blob: 'unsafe-inline' 'unsafe-eval'`,
-            `style-src ${source} https: 'unsafe-inline'`,
-            `font-src ${source} https: data:`,
-            `connect-src ${source} https: data: blob:`,
+            `img-src https: data: blob:`,
+            `script-src https: blob: 'unsafe-inline' 'unsafe-eval'`,
+            `style-src https: 'unsafe-inline'`,
+            `font-src https: data:`,
+            `connect-src https: data: blob:`,
             `worker-src blob:`
         ].join('; ');
-        const base = webview.asWebviewUri(vscode.Uri.file(this.directory));
         // The page is always light; without this it takes the text color of a dark editor theme
         const style = '<style>html { color-scheme: light; } body { color: #24292f; }</style>';
         return html.replace(/<head[^>]*>/i, head =>
-            `${head}<meta http-equiv="Content-Security-Policy" content="${csp}"><base href="${base}/">${style}<script>${PREVIEW_SCRIPT}</script>`);
+            `${head}<meta http-equiv="Content-Security-Policy" content="${csp}">${style}<script>${PREVIEW_SCRIPT}</script>`);
     }
 }
 

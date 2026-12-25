@@ -88,6 +88,8 @@ function readJsonDescriptors(list: jsonc.Node | undefined, path: string): Descri
             if (value?.type === 'string') {
                 values[key.value] = { start: value.offset + 1, end: value.offset + value.length - 1 };
                 attributes[key.value] = value.value;
+            } else if (value && key.value === 'tag') {
+                values.tag = { start: value.offset, end: value.offset + value.length };
             }
         }
         const span = { start: object.offset, end: object.offset + object.length };
@@ -143,7 +145,13 @@ function readXml(text: string): Profile {
             closed.node.span.end = parser.position;
         }
     };
-    parser.write(text).close();
+    try {
+        parser.write(text).close();
+    } catch (error) {
+        // sax itself fails on an attribute named like an object's method, such as "hasOwnProperty"
+        const end = Math.min(parser.position, text.length);
+        problems.push({ start: Math.max(0, end - 1), end, message: 'The XML could not be read here' });
+    }
     return { descriptors, problems };
 }
 

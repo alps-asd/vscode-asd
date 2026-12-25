@@ -54,8 +54,11 @@ export const PREVIEW_SCRIPT = `(() => {
     document.addEventListener('click', event => {
         const link = event.target.closest && event.target.closest('a');
         const href = link && (link.getAttribute('href') || link.getAttributeNS('http://www.w3.org/1999/xlink', 'href'));
-        if (href && href.length > 1 && href.startsWith('#')) {
-            vscode.postMessage({ type: 'reveal', id: href.slice(1) });
+        if (!href || !href.startsWith('#')) return;
+        // The table writes a return type as "##Home"; its other links lead to tags
+        const id = href.replace(/^#+/, '');
+        if (id && (link.closest('#svg-graph') || document.getElementById('descriptor-' + id))) {
+            vscode.postMessage({ type: 'reveal', id });
         }
     }, true);
 })();`;

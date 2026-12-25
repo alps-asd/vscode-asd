@@ -134,7 +134,37 @@ describe('syntax errors', () => {
         assert.match(check('<html/>', 'xml')[0].message, /No alps element/);
         assert.strictEqual(check('{}', 'json')[0].code, 'E008');
         assert.strictEqual(check('null', 'json').length, 1);
+        assert.match(check('{"alps": {"descriptor": [null]}}', 'json')[0].message, /wrong type/);
     });
+
+    it('survive an attribute the XML parser cannot handle', () => {
+        assert.strictEqual(check('<alps><descriptor hasOwnProperty="x" id="a"/></alps>', 'xml').length, 1);
+    });
+
+    it('mark an href and an rt that are broken alike, and a tag that is not a string', () => {
+        const text = '<alps><descriptor id="a" type="safe" href="#X" rt="#X"/></alps>';
+        const { document, profile } = open(text, 'xml');
+        const broken = diagnose(document, 'xml', profile).filter(({ code }) => code === 'E004');
+        assert.deepStrictEqual(broken.map(({ range }) => document.offsetAt(range.start)),
+            [text.indexOf('#X'), text.lastIndexOf('#X')]);
+        assert.strictEqual(check('{"alps": {"title": "t", "descriptor": [{"id": "a", "tag": ["b"]}]}}', 'json')[0].at, '["b"]');
+    });
+
+    it('do not confuse a reference with the wording of the message', () => {
+        const issues = check('<alps><descriptor id="a" type="safe" href="does" rt="#X"/></alps>', 'xml');
+        assert.strictEqual(issues.find(({ code }) => code === 'E004')?.at, '#X');
+    });
+});
+
+describe('generated page', () => {
+    it('does not run markup from any value of a profile', async () => {
+        const evil = '"><img src=q onerror=alert(1)>';
+        for (const key of ['id', 'type', 'title', 'rt', 'href', 'rel', 'tag', 'def', 'doc']) {
+            const descriptor = [{ id: 'A' }, { id: 'B', [key]: evil, descriptor: [{ id: 'C', [key]: evil }] }];
+            const profile = JSON.stringify({ alps: { title: evil, doc: evil, descriptor } });
+            assert.ok(!(await generate(profile, os.tmpdir(), 'html')).includes('<img src=q'), key);
+        }
+    }).timeout(20000);
 });
 
 describe('XML completion', () => {
@@ -163,6 +193,26 @@ describe('XML completion', () => {
     it('stays quiet in text and comments', () => {
         assert.deepStrictEqual(completeAt(doc('<doc>some |</doc>'), 'xml').labels, []);
         assert.deepStrictEqual(completeAt(doc('<!-- <descriptor | -->'), 'xml').labels, []);
+    });
+});
+
+describe('completion of existing text', () => {
+    it('replaces the whole XML value', () => {
+        const doc = (href: string) => `<alps><descriptor id="Home"/><descriptor href="${href}"/></alps>`;
+        assert.strictEqual(completeAt(doc('#|Old'), 'xml').choose('#Home'), doc('#Home'));
+        assert.strictEqual(completeAt(`<alps><descriptor id="Home"/><descriptor href='#|Old' rt="#x"/></alps>`, 'xml').choose('#Home'),
+            `<alps><descriptor id="Home"/><descriptor href='#Home' rt="#x"/></alps>`);
+        assert.strictEqual(completeAt('<alps><descriptor id="a&amp;b"/><descriptor href="|"/></alps>', 'xml').choose('#a&b'),
+            '<alps><descriptor id="a&amp;b"/><descriptor href="#a&amp;b"/></alps>');
+    });
+
+    it('replaces a bare JSON key, and only the typed part of an open string', () => {
+        assert.strictEqual(completeAt('{"alps": {"descriptor": [{"id": "a", ty|}]}}', 'json').choose('type'),
+            '{"alps": {"descriptor": [{"id": "a", "type": "$1"}]}}');
+        assert.strictEqual(completeAt('{"alps": {"descriptor": [{"id": "Home"}, {"rt": "#Ho|}]}}', 'json').choose('#Home'),
+            '{"alps": {"descriptor": [{"id": "Home"}, {"rt": "#Home"}]}}');
+        assert.strictEqual(completeAt('{"alps": {"descriptor": [{"id": "q\\"r"}, {"rt": "|"}]}}', 'json').choose('#q"r'),
+            '{"alps": {"descriptor": [{"id": "q\\"r"}, {"rt": "#q\\"r"}]}}');
     });
 });
 

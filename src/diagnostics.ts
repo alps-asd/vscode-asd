@@ -36,11 +36,16 @@ export function diagnose(document: TextDocument, format: ProfileFormat, profile:
             parseAlps(text, format === 'json' ? 'JSON' : 'XML')
         );
         const nodes = new Map(flatten(profile.descriptors).map(node => [node.path, node]));
+        const seen = new Set<string>();
         return [...errors, ...warnings, ...suggestions].map(issue => {
             const node = issue.path ? nodes.get(issue.path) : undefined;
+            // An href and an rt broken alike give the same issue twice, the href first
+            const key = `${issue.path} ${issue.message}`;
+            const isRepeated = seen.has(key);
+            seen.add(key);
             return {
                 severity: SEVERITY[issue.severity],
-                range: at(node ? locate(issue, node) : top),
+                range: at(node ? locate(issue, node, isRepeated) : top),
                 message: issue.message,
                 code: issue.code,
                 codeDescription: { href: `${ISSUES_URL}#${issue.code.toLowerCase()}` },
@@ -52,21 +57,26 @@ export function diagnose(document: TextDocument, format: ProfileFormat, profile:
         return [{
             severity: DiagnosticSeverity.Error,
             range: at(top),
-            message: error instanceof Error ? error.message : String(error),
+            // The validator trips over values of the wrong type
+            message: error instanceof TypeError || !(error instanceof Error)
+                ? 'Not a valid ALPS profile: a descriptor or one of its values has the wrong type'
+                : error.message,
             source: SOURCE
         }];
     }
 }
 
 /** The attribute an issue is about, or else the start of the descriptor. */
-function locate(issue: ValidationIssue, node: DescriptorNode): Span {
+function locate(issue: ValidationIssue, node: DescriptorNode, isRepeated: boolean): Span {
     const { values, head } = node;
     let span: Span | undefined;
     if (issue.code === 'E003') {
         span = values.type;
     } else if (issue.code === 'E004') {
-        const isHref = node.href !== undefined && issue.message.includes(` ${node.href} `);
+        const isHref = !isRepeated && node.href !== undefined && issue.message.startsWith(`Broken reference: ${node.href} `);
         span = isHref ? values.href : values.rt;
+    } else if (issue.code === 'E011') {
+        span = values.tag;
     }
     return span ?? values.id ?? { start: head.start, end: Math.min(head.end, head.start + 1) };
 }

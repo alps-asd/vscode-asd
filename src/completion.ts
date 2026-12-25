@@ -109,8 +109,11 @@ function completeXml(document: TextDocument, text: string, profile: Profile, off
     const value = /\s([\w:.-]+)\s*=\s*(?:"([^"]*)|'([^']*))$/.exec(attributes);
     if (value) {
         const typed = value[2] ?? value[3];
+        // Replace the whole value, also the part after the cursor
+        const rest = (value[2] !== undefined ? /^[^"<>\r\n]*(?=")/ : /^[^'<>\r\n]*(?=')/).exec(text.slice(offset));
+        const end = offset + (rest?.[0].length ?? 0);
         return valuesOf(name, value[1], profile).map(({ value: label, kind, detail }) =>
-            item(document, offset - typed.length, offset, label, label, kind, { detail }));
+            item(document, offset - typed.length, end, label, escapeXml(label), kind, { detail, filterText: escapeXml(label) }));
     }
     const key = /\s([\w:.-]*)$/.exec(attributes);
     if (!key) {
@@ -120,6 +123,10 @@ function completeXml(document: TextDocument, text: string, profile: Profile, off
     return (XML_ATTRIBUTES[name] ?? []).filter(attribute => !used.has(attribute)).map(attribute =>
         item(document, offset - key[1].length, offset, attribute, `${attribute}="$1"`, CompletionItemKind.Property,
             { ...snippet, command: SUGGEST }));
+}
+
+function escapeXml(value: string): string {
+    return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 }
 
 /** Names of the elements still open at the end of the text. */
@@ -138,8 +145,12 @@ function openElements(text: string): string[] {
 function completeJson(document: TextDocument, text: string, profile: Profile, offset: number): CompletionItem[] {
     const { path, previousNode, isAtPropertyKey } = jsonc.getLocation(text, offset);
     const inString = previousNode?.type === 'string' || (isAtPropertyKey && previousNode !== undefined);
-    const start = inString ? previousNode!.offset : offset;
-    const end = inString ? previousNode!.offset + previousNode!.length : offset;
+    // A key may be typed without its quotes
+    const bare = isAtPropertyKey ? /[\w$]*$/.exec(text.slice(0, offset))![0].length : 0;
+    const start = inString ? previousNode!.offset : offset - bare;
+    // A string that is not closed yet runs on over whatever follows the cursor
+    const isClosed = inString && /^"(?:[^"\\]|\\.)*"$/.test(text.substr(previousNode!.offset, previousNode!.length));
+    const end = isClosed ? previousNode!.offset + previousNode!.length : offset;
     const container = path.slice(0, -1);
     const owner = String([...container].reverse().find(segment => typeof segment === 'string') ?? '');
 
@@ -160,5 +171,5 @@ function completeJson(document: TextDocument, text: string, profile: Profile, of
         return [];
     }
     return valuesOf(owner, key, profile).map(({ value, kind, detail }) =>
-        item(document, start, end, value, `"${value}"`, kind, { detail, filterText: `"${value}"` }));
+        item(document, start, end, value, JSON.stringify(value), kind, { detail, filterText: JSON.stringify(value) }));
 }
