@@ -1,5 +1,7 @@
 import * as assert from 'assert';
+import * as fs from 'fs';
 import * as os from 'os';
+import * as path from 'path';
 import { DiagnosticSeverity } from 'vscode-languageserver-types';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { ExportFormat, generate } from '../asd';
@@ -163,6 +165,26 @@ describe('generated page', () => {
             const descriptor = [{ id: 'A' }, { id: 'B', [key]: evil, descriptor: [{ id: 'C', [key]: evil }] }];
             const profile = JSON.stringify({ alps: { title: evil, doc: evil, descriptor } });
             assert.ok(!(await generate(profile, os.tmpdir(), 'html')).includes('<img src=q'), key);
+        }
+    }).timeout(20000);
+
+    it('does not take a type from __proto__, here or in another file', async () => {
+        const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'alps-'));
+        try {
+            const proto = (id: string, type: string) => `{"id": "${id}", "__proto__": {"type": ${JSON.stringify(type)}}}`;
+            fs.writeFileSync(path.join(directory, 'other.json'),
+                `{"alps": {"descriptor": [${proto('ext', '"><img src=q onerror=alert(1)>')}]}}`);
+            const page = await generate(`{"alps": {"descriptor": [
+                {"id": "A", "descriptor": [{"href": "#ext"}, {"href": "#own"}]},
+                {"href": "other.json#ext"},
+                ${proto('own', 'x" onmouseover="alert(1)')}
+            ]}}`, directory, 'html');
+            assert.ok(page.includes('descriptor-ext'));
+            assert.ok(!page.includes('<img src=q'));
+            assert.ok(!page.includes('" onmouseover="'));
+            assert.ok(!/window\.alpsData = .*__proto__/.test(page));
+        } finally {
+            fs.rmSync(directory, { recursive: true });
         }
     }).timeout(20000);
 });

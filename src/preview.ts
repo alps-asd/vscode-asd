@@ -27,6 +27,8 @@ export class Preview {
     private readonly panel: vscode.WebviewPanel;
     private readonly directory: string;
     private latest = 0;
+    private drawn = false;
+    private disposed = false;
 
     private constructor(private readonly uri: vscode.Uri) {
         this.directory = path.dirname(uri.fsPath);
@@ -75,7 +77,7 @@ export class Preview {
         });
         this.panel.onDidDispose(() => {
             subscriptions.forEach(subscription => subscription.dispose());
-            this.latest = -1;
+            this.disposed = true;
             Preview.open.delete(uri.toString());
         });
     }
@@ -102,6 +104,9 @@ export class Preview {
         try {
             await this.render((await document).getText());
         } catch (error) {
+            if (this.disposed) {
+                return;
+            }
             // Often a half-finished edit: keep the last diagram, the editor marks the mistake
             vscode.window.setStatusBarMessage(`$(warning) ALPS preview not updated: ${messageOf(error)}`, 5000);
         }
@@ -109,22 +114,26 @@ export class Preview {
 
     private async render(content: string): Promise<void> {
         const turn = ++this.latest;
+        // A newer render has started, or the panel was closed
+        const outdated = () => this.disposed || turn !== this.latest;
         let html: string;
+        let drawn = true;
         try {
             html = await generateHtml(content, this.directory);
         } catch (error) {
-            if (turn !== this.latest) {
+            if (outdated()) {
                 return;
             }
-            if (this.panel.webview.html) {
+            if (this.drawn) {
                 throw error;
             }
+            drawn = false;
             // Nothing drawn yet: say why, and wait for the next save
             const reason = messageOf(error).replace(/&/g, '&amp;').replace(/</g, '&lt;');
             html = `<html><head></head><body><h3>The diagram could not be drawn</h3><pre>${reason}</pre></body></html>`;
         }
-        // A newer render has started, or the panel was closed
-        if (turn === this.latest) {
+        if (!outdated()) {
+            this.drawn = drawn;
             this.panel.webview.html = this.adapt(html);
         }
     }

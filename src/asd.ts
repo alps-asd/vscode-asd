@@ -26,7 +26,9 @@ export async function generateHtml(content: string, basePath: string, label: Lab
 async function resolve(content: string, basePath: string): Promise<AlpsDocument> {
     const { parseAlpsAuto, walkDescriptors } = await import('@alps-asd/app-state-diagram/parser/alps-parser.js');
     const { FileResolver } = await import('@alps-asd/app-state-diagram/resolver/file-resolver.js');
-    const profile = await new FileResolver(basePath).resolve(parseAlpsAuto(content));
+    const resolved = await new FileResolver(basePath).resolve(parseAlpsAuto(content));
+    // A "__proto__" key would let values in as inherited properties, unseen by the check below
+    const profile: AlpsDocument = JSON.parse(JSON.stringify(resolved), (key, value) => key === '__proto__' ? undefined : value);
     // asd 2.6 writes the type into its page unescaped: without this, a profile could run scripts there
     walkDescriptors(profile.alps?.descriptor ?? [], descriptor => {
         if (descriptor.type !== undefined && !/^\w+$/.test(String(descriptor.type))) {
