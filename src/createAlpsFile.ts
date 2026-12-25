@@ -1,51 +1,41 @@
-import * as vscode from 'vscode';
 import * as path from 'path';
+import * as vscode from 'vscode';
 
-export async function createAlpsFile() {
-    try {
-        // Create initial content for the ALPS file
-        const initialContent = '<?xml version="1.0" encoding="UTF-8"?>\n' +
-            '<alps \n' +
-            '  version="1.0"\n' +
-            '  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"\n' +
-            '  xsi:noNamespaceSchemaLocation="https://alps-io.github.io/schemas/alps.xsd">\n' +
-            '  \n' +
-            '</alps>';
+const XML = `<?xml version="1.0" encoding="UTF-8"?>
+<alps version="1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="https://alps-io.github.io/schemas/alps.xsd">
+  <title></title>
 
-        // Get the current workspace folder
-        const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
-        const defaultUri = workspaceFolder
-            ? vscode.Uri.file(path.join(workspaceFolder.uri.fsPath, 'alps.xml'))
-            : undefined;
+</alps>
+`;
+const JSON_PROFILE = `{
+  "$schema": "https://alps-io.github.io/schemas/alps.json",
+  "alps": {
+    "title": "",
+    "descriptor": [
+    ]
+  }
+}
+`;
 
-        // Show save dialog with default name
-        const savedFileUri = await vscode.window.showSaveDialog({
-            defaultUri: defaultUri,
-            filters: {
-                'ALPS XML Files': ['alps.xml'],
-                'All Files': ['*']
-            },
-            saveLabel: 'Create ALPS File'
-        });
-
-        if (savedFileUri) {
-            // Write the initial content to the file
-            await vscode.workspace.fs.writeFile(savedFileUri, Buffer.from(initialContent, 'utf8'));
-
-            // Open the saved file
-            const document = await vscode.workspace.openTextDocument(savedFileUri);
-            const editor = await vscode.window.showTextDocument(document);
-
-            // Set the cursor position inside the <alps> tags
-            const position = new vscode.Position(5, 2);
-            editor.selection = new vscode.Selection(position, position);
-
-            vscode.window.showInformationMessage('New ALPS file created and saved. You can now start editing.');
-        } else {
-            vscode.window.showInformationMessage('ALPS file creation cancelled.');
-        }
-
-    } catch (error) {
-        vscode.window.showErrorMessage(`Failed to create ALPS file: ${error}`);
+export async function createAlpsFile(): Promise<void> {
+    const folder = vscode.workspace.workspaceFolders?.[0];
+    const target = await vscode.window.showSaveDialog({
+        defaultUri: folder && vscode.Uri.file(path.join(folder.uri.fsPath, 'alps.xml')),
+        filters: { 'ALPS XML': ['xml'], 'ALPS JSON': ['json'] },
+        saveLabel: 'Create ALPS File'
+    });
+    if (!target) {
+        return;
     }
+    const isJson = target.fsPath.endsWith('.json');
+    const content = isJson ? JSON_PROFILE : XML;
+    await vscode.workspace.fs.writeFile(target, Buffer.from(content, 'utf8'));
+    const document = await vscode.workspace.openTextDocument(target);
+    await vscode.languages.setTextDocumentLanguage(document, isJson ? 'alps-json' : 'alps-xml');
+    const editor = await vscode.window.showTextDocument(document);
+    // Inside the empty title
+    const cursor = document.positionAt(isJson ? content.indexOf('"title": "') + 10 : content.indexOf('</title>'));
+    editor.selection = new vscode.Selection(cursor, cursor);
 }

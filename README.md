@@ -1,97 +1,70 @@
 # Application State Diagram for VS Code
 
-Enhance your ALPS (Application-Level Profile Semantics) in Visual Studio Code with real-time visualization and editing support.
+Write [ALPS](http://alps.io/) profiles in Visual Studio Code with a live application state diagram, powered by [app-state-diagram](https://github.com/alps-asd/app-state-diagram) (asd) 2.x. XML and JSON are both supported, and nothing else has to be installed.
 
 ## Features
 
-- **Live ASD Preview:** Visualize ALPS profiles as Application State Diagrams in real-time
-- **Side-by-side Viewing:** Edit ALPS files with instant diagram updates
-- **Enhanced Code Completion:** ALPS-specific code suggestions
-- **Syntax Highlighting:** Improved readability with ALPS XML language mode
-- **Easy File Creation:** Create new ALPS files using the "Create New ALPS File" command
+- **Preview:** The asd page beside your profile: state diagram, descriptor table, tag filter, ID/title labels and 3D view. It is redrawn each time the file is saved.
+- **Validation:** The errors, warnings and suggestions of `asd --validate` as you type, at the attribute they are about and linked to their [explanation](https://github.com/alps-asd/app-state-diagram/blob/2.x/docs/issues.md)
+- **Export:** HTML, SVG, Mermaid or DOT
+- **Completion:** Elements, attributes and keys, descriptor references, and schema.org terms for ids
+- **Navigation:** Go to Definition, Find All References, hover and outline for descriptors
 
 ## Usage
 
-1. Create a new ALPS file:
-    - Open the Command Palette (Ctrl+Shift+P or Cmd+Shift+P)
-    - Search for and select "Create New ALPS File"
-    - Choose a location and name for your new file
+1. Run **ALPS: Create New ALPS File** from the Command Palette, or open an existing profile.
+2. Click the preview icon in the editor title area, or run **ALPS: Open ALPS Preview**.
+3. Run **ALPS: Export State Diagram...** to save the diagram.
 
-2. Open an existing ALPS XML file in VS Code.
+Files named `alps.xml`, `alps.json`, `*.alps.xml` and `*.alps.json` are recognized. For any other name, choose the language mode "ALPS XML" or "ALPS JSON".
 
-3. Set the language mode to ALPS XML:
-    - Click the language mode indicator in the bottom-right corner
-    - Select "ALPS XML" from the list
-      Or:
-    - Open the Command Palette (Ctrl+Shift+P or Cmd+Shift+P)
-    - Type "Change Language Mode" and select it
-    - Choose "ALPS XML"
-
-4. Activate the visual preview:
-    - Use the Command Palette and search for "Open ALPS Visual Preview"
-    - Or click the "Open ALPS Preview" icon in the editor title area
-
-5. Edit your ALPS file and see real-time diagram updates.
-
-Note: Files with the .alps.xml extension automatically use the ALPS XML language mode.
-
-## File Extensions
-
-- `.alps.xml`: Automatically recognized as ALPS XML files
-- `.alps.json`: Automatically recognized as ALPS JSON files (not supported yet)
+| Setting | Description |
+|---------|-------------|
+| `alps.export.label` | Text on states and transitions in exported SVG and DOT: `id` (default) or `title` |
 
 ## Requirements
 
-- Visual Studio Code version 1.60.0 or higher
-- ALPS profile files (XML)
-- The `asd` command-line tool in your system PATH
+- Visual Studio Code 1.82 or higher
+- Network access for the preview's styles, label switching and 3D view, which load libraries from CDNs
 
 ## Installation
 
-For installation instructions, please refer to:
 https://marketplace.visualstudio.com/items?itemName=koriym.app-state-diagram
 
+## Development
+
+```bash
+npm install
+npm test
+```
+
+Press F5 in VS Code to try the extension.
+
 ---
+
+# 日本語
+
+[ALPS](http://alps.io/)プロファイルを、アプリケーション状態遷移図を見ながら編集できます。[app-state-diagram](https://github.com/alps-asd/app-state-diagram)(asd)2.xを内蔵しており、XMLとJSONの両方に対応しています。ほかのツールのインストールは不要です。
+
 ## 機能
 
-
-- **リアルタイムASDプレビュー:** ALPSプロファイルをアプリケーション状態図としてリアルタイムで表示
-- **サイドバイサイド表示:** ALPSファイルの編集と即時の図の更新
-- **強化されたコード補完:** ALPS固有のコード提案
-- **シンタックスハイライト:** ALPS XML言語モードによる読みやすさの向上
-- **簡単なファイル作成:** "Create New ALPS File"コマンドで新規ALPSファイルを作成
+- **プレビュー:** 状態遷移図、ディスクリプタ一覧、タグの絞り込み、ID/タイトル表示の切り替え、3D表示を備えたasdのページを横に表示します。ファイルを保存するたびに更新されます。
+- **検証:** `asd --validate`のエラー、警告、提案を、入力中に該当する属性の位置へ表示します。各項目から[解説](https://github.com/alps-asd/app-state-diagram/blob/2.x/docs/issues.md)を開けます。
+- **書き出し:** HTML、SVG、Mermaid、DOT
+- **補完:** 要素、属性、キー、ディスクリプタへの参照、idに使うschema.orgの用語
+- **移動:** ディスクリプタの定義へ移動、参照の検索、ホバー、アウトライン
 
 ## 使用方法
 
-1. 新しいALPSファイルを作成：
-    - コマンドパレット（Ctrl+Shift+PまたはCmd+Shift+P）を開く
-    - "Create New ALPS File"を検索して選択
-    - 新しいファイルの保存場所と名前を選択
+1. コマンドパレットで **ALPS: Create New ALPS File** を実行するか、既存のプロファイルを開きます。
+2. エディタ右上のプレビューアイコンをクリックするか、**ALPS: Open ALPS Preview** を実行します。
+3. 図を保存するには **ALPS: Export State Diagram...** を実行します。
 
-2. 既存のALPS XMLファイルをVS Codeで開きます。
+`alps.xml`、`alps.json`、`*.alps.xml`、`*.alps.json`は自動的に認識されます。ほかの名前のファイルでは、言語モードに「ALPS XML」または「ALPS JSON」を選択してください。
 
-3. 言語モードをALPS XMLに設定：
-    - 右下の言語モード表示をクリック
-    - リストから"ALPS XML"を選択
-      または：
-    - コマンドパレットを開く
-    - "Change Language Mode"と入力して選択
-    - "ALPS XML"を選択
+SVGとDOTに書き出すラベルは、設定`alps.export.label`で`id`(既定)と`title`から選べます。
 
-4. ビジュアルプレビューを有効化：
-    - コマンドパレットで"Open ALPS Visual Preview"を検索
-    - またはエディタのタイトル領域の"Open ALPS Preview"アイコンをクリック
+## 要件
 
-5. ALPSファイルを編集し、リアルタイムで図の更新を確認。
-
-注意：.alps.xml拡張子のファイルは自動的にALPS XML言語モードを使用します。
-
-## ファイル拡張子
-
-- `.alps.xml`: ALPS XMLファイルとして自動認識
-- `.alps.json`: ALPS JSONファイルとして自動認識（現在未対応）
-
-## インストール
-
-インストール手順については、以下をご参照ください：
-https://marketplace.visualstudio.com/items?itemName=koriym.app-state-diagram
+- Visual Studio Code 1.82以上
+- プレビューのスタイル、ラベル切り替え、3D表示はCDNからライブラリを読み込むため、ネットワーク接続が必要です。
