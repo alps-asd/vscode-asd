@@ -1,0 +1,4 @@
+reviews:
+  # Lets "@coderabbitai approve" approve a pull request
+  auto_approvals:
+    enabled: true

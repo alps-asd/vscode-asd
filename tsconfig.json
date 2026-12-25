@@ -1,23 +1,31 @@
 {
     "compilerOptions": {
-      "module": "commonjs",
-      "target": "es2020",
-      "outDir": "out",
-      "lib": ["es2020"],
-      "sourceMap": true,
-      "rootDir": "src",
-      "strict": true,
-      "esModuleInterop": true,
-      "baseUrl": ".",
-      "paths": {
-          "vscode-languageclient/node": ["node_modules/vscode-languageclient/node"]
-      }
+        "module": "commonjs",
+        "target": "es2020",
+        "outDir": "out",
+        "lib": [
+            "es2020"
+        ],
+        "sourceMap": true,
+        "rootDir": "src",
+        "strict": true,
+        "esModuleInterop": true,
+        "baseUrl": ".",
+        "paths": {
+            "vscode-languageclient/node": [
+                "node_modules/vscode-languageclient/node"
+            ],
+            "@alps-asd/app-state-diagram/*": [
+                "node_modules/@alps-asd/app-state-diagram/dist/*"
+            ]
+        },
+        "skipLibCheck": true
     },
     "include": [
-      "src"
+        "src"
     ],
     "exclude": [
-      "node_modules",
-      ".vscode-test"
+        "node_modules",
+        ".vscode-test"
     ]
-  }
+}
