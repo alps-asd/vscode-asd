@@ -4,6 +4,7 @@
 src/**
 out/test/**
 .gitignore
+.coderabbit.yaml
 tsconfig.json
 alps.xsd
 **/*.map

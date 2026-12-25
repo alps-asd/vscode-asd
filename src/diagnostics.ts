@@ -73,7 +73,7 @@ function locate(issue: ValidationIssue, node: DescriptorNode, isRepeated: boolea
     if (issue.code === 'E003') {
         span = values.type;
     } else if (issue.code === 'E004') {
-        const isHref = !isRepeated && node.href !== undefined && issue.message.startsWith(`Broken reference: ${node.href} `);
+        const isHref = !isRepeated && node.href !== undefined && issue.message === `Broken reference: ${node.href} does not exist`;
         span = isHref ? values.href : values.rt;
     } else if (issue.code === 'E011') {
         span = values.tag;

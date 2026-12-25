@@ -155,6 +155,8 @@ describe('syntax errors', () => {
     it('do not confuse a reference with the wording of the message', () => {
         const issues = check('<alps><descriptor id="a" type="safe" href="does" rt="#X"/></alps>', 'xml');
         assert.strictEqual(issues.find(({ code }) => code === 'E004')?.at, '#X');
+        const prefixed = check('<alps><descriptor id="X"/><descriptor id="a" type="safe" href="#X" rt="#X Y"/></alps>', 'xml');
+        assert.strictEqual(prefixed.find(({ code }) => code === 'E004')?.at, '#X Y');
     });
 });
 
