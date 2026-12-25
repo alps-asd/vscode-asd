@@ -48,6 +48,10 @@ export function flatten(nodes: DescriptorNode[]): DescriptorNode[] {
     return nodes.flatMap(node => [node, ...flatten(node.children)]);
 }
 
+export function findDescriptor(profile: Profile, id: string | undefined): DescriptorNode | undefined {
+    return id ? flatten(profile.descriptors).find(node => node.id === id) : undefined;
+}
+
 /** The id a local reference such as `#goHome` points to. */
 export function localId(ref: string | undefined): string | undefined {
     return ref?.startsWith('#') ? ref.slice(1) : undefined;

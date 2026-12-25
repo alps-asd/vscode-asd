@@ -1,6 +1,6 @@
 import { DocumentSymbol, Hover, Location, SymbolKind } from 'vscode-languageserver-types';
 import { TextDocument } from 'vscode-languageserver-textdocument';
-import { DescriptorNode, flatten, localId, Profile, Span } from './profile';
+import { DescriptorNode, findDescriptor, flatten, localId, Profile, Span } from './profile';
 
 const within = (span: Span | undefined, offset: number) => !!span && span.start <= offset && offset <= span.end;
 
@@ -20,17 +20,13 @@ function idAt(profile: Profile, offset: number): string | undefined {
     return undefined;
 }
 
-function find(profile: Profile, id: string | undefined): DescriptorNode | undefined {
-    return id ? flatten(profile.descriptors).find(node => node.id === id) : undefined;
-}
-
 const range = (document: TextDocument, span: Span) => ({
     start: document.positionAt(span.start),
     end: document.positionAt(span.end)
 });
 
 export function definition(document: TextDocument, profile: Profile, offset: number): Location | null {
-    const target = find(profile, idAt(profile, offset));
+    const target = findDescriptor(profile, idAt(profile, offset));
     return target ? { uri: document.uri, range: range(document, target.values.id) } : null;
 }
 
@@ -49,7 +45,7 @@ export function references(
 }
 
 export function hover(profile: Profile, offset: number): Hover | null {
-    const target = find(profile, idAt(profile, offset));
+    const target = findDescriptor(profile, idAt(profile, offset));
     if (!target) {
         return null;
     }

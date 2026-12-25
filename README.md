@@ -4,7 +4,7 @@ Write [ALPS](http://alps.io/) profiles in Visual Studio Code with a live applica
 
 ## Features
 
-- **Preview:** The asd page beside your profile: state diagram, descriptor table, tag filter, ID/title labels and 3D view. It is redrawn each time the file is saved.
+- **Preview:** The asd page beside your profile: state diagram, descriptor table, tag filter, ID/title labels and 3D view. Click a state or transition to jump to its definition in the editor. The diagram is redrawn each time the file is saved, keeping your scroll position and selections.
 - **Validation:** The errors, warnings and suggestions of `asd --validate` as you type, at the attribute they are about and linked to their [explanation](https://github.com/alps-asd/app-state-diagram/blob/2.x/docs/issues.md)
 - **Export:** HTML, SVG, Mermaid or DOT
 - **Completion:** Elements, attributes and keys, descriptor references, and schema.org terms for ids
@@ -48,7 +48,7 @@ Press F5 in VS Code to try the extension.
 
 ## 機能
 
-- **プレビュー:** 状態遷移図、ディスクリプタ一覧、タグの絞り込み、ID/タイトル表示の切り替え、3D表示を備えたasdのページを横に表示します。ファイルを保存するたびに更新されます。
+- **プレビュー:** 状態遷移図、ディスクリプタ一覧、タグの絞り込み、ID/タイトル表示の切り替え、3D表示を備えたasdのページを横に表示します。状態や遷移をクリックすると、エディタの定義位置へ移動します。ファイルを保存するたびに、スクロール位置や選択を保ったまま更新されます。
 - **検証:** `asd --validate`のエラー、警告、提案を、入力中に該当する属性の位置へ表示します。各項目から[解説](https://github.com/alps-asd/app-state-diagram/blob/2.x/docs/issues.md)を開けます。
 - **書き出し:** HTML、SVG、Mermaid、DOT
 - **補完:** 要素、属性、キー、ディスクリプタへの参照、idに使うschema.orgの用語
